@@ -13,7 +13,7 @@ confirm () {
 check_sudo() {
 	if [ ! `whoami` = root ]; then
 		echo "Sudo ir required to create the configuration file!"
-		exit
+		exit 1
 	fi
 }
 
@@ -42,9 +42,18 @@ case "$1" in
 		echo "From the list of remote locations, configure a new directory to include in the sync"
 		rclone listremotes
         read -p "Enter the local directory: " local_dir
+        
+        if [ ! -d "$local_dir" ]; then
+            echo "Erro: O diretório local '$local_dir' não existe."
+            exit 1
+        fi
+        
         read -p "Enter the remote directory: " remote_dir
-        echo "$local_dir $remote_dir" >> "$CONFIG_FILE"
+        echo "$local_dir=$remote_dir" >> "$CONFIG_FILE"
         echo "Directories added to configuration."
+        
+        echo "Restarting rclone-sync service to apply changes..."
+        systemctl restart rclone-sync
         ;;
     *)
         echo "Usage: sync-rclone {config|dir}"
